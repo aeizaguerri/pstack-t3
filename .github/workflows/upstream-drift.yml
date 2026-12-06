@@ -1,0 +1,36 @@
+name: upstream-drift
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the pin with upstream pstack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pinned=$(sed -n 's/^sha=//p' UPSTREAM)
+          latest=$(gh api "repos/cursor/plugins/commits/main" --jq '.sha')
+          changed=$(gh api "repos/cursor/plugins/compare/${pinned}...${latest}" --jq '[.files[]?.filename | select(startswith("pstack/skills/") or startswith("cursor-team-kit/skills/deslop/"))] | length')
+          if [ "$changed" = "0" ]; then
+            echo "No upstream skill changes since $pinned"
+            exit 0
+          fi
+          title="Sync upstream pstack ${pinned:0:7}..${latest:0:7}"
+          if gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue already open: $title"
+            exit 0
+          fi
+          commits=$(gh api "repos/cursor/plugins/compare/${pinned}...${latest}" --jq '[.commits[] | select(.commit.message | test("pstack|deslop")) | "- " + (.sha[0:7]) + " " + (.commit.message | split("\n")[0])] | join("\n")')
+          body=$(printf 'Upstream pstack moved past the pin.\n\nCompare: https://github.com/cursor/plugins/compare/%s...%s\n\n%s\n\nSync per AGENTS.md: three-way merge `pstack/skills` from the pin to the new commit, translate each hunk through T3-NATIVE.md, run `node scripts/check-t3-native.mjs` and `bun test` in `skills/poteto-mode/scripts`, then bump `UPSTREAM`.\n' "$pinned" "$latest" "$commits")
+          gh issue create --title "$title" --body "$body"

@@ -1,11 +1,18 @@
 # pstack for T3 Code
 
+> Fork of [mariusflorescu/pstack-t3](https://github.com/mariusflorescu/pstack-t3), kept in sync with [cursor/plugins pstack](https://github.com/cursor/plugins/tree/main/pstack) (pin in `UPSTREAM`). What this fork changes:
+>
+> - **Tiered code roles.** It keeps a `hardest tasks` role that upstream retired. The code roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `swarm workers`) can name a cheap model on another provider, such as an OpenCode model, while the hardest changes and any brief the cheap model already failed go to the strongest model.
+> - **Vendor is the model's maker.** A Claude model counts as Claude whether the `claudeAgent` or the `opencode` provider runs it, so cross-vendor judges and panels stay diverse.
+> - **OpenCode efforts.** `variant` is OpenCode's effort option id.
+> - **Upstream drift check.** `.github/workflows/upstream-drift.yml` opens an issue every week when upstream pstack has moved past the pin. Sync it per [AGENTS.md](./AGENTS.md).
+
 pstack is an engineering skill library for coding agents. Lauren Tan ([poteto](https://x.com/poteto)) wrote it for Cursor: one mode skill that routes every task to a playbook, principles that ground each decision, and verification strict enough to parallelize with confidence. This repo ships it to [T3 Code](https://github.com/pingdotgg/t3code) as 52 skills that work in Claude Code and Codex threads alike, with every delegation running as a T3 child on the model you picked for that role.
 
 ## Install
 
 ```bash
-npx skills add mariusflorescu/pstack-t3 -g -a claude-code -a codex
+npx skills add aeizaguerri/pstack-t3 -g -a claude-code -a codex
 ```
 
 This puts one copy of each skill in `~/.agents/skills/` (Codex reads it there) and a symlink in `~/.claude/skills/` (Claude Code reads it there). Update with `npx skills update -g`. Drop `-g` to install into a single project instead, but install one way or the other, not both: when a skill name exists in both `~/.agents/skills` and a project's `.agents/skills`, Codex resolves neither on `$<name>`.

@@ -14,4 +14,4 @@ Before you edit anything under `skills/`, read [T3-NATIVE.md](./T3-NATIVE.md) in
 
 ## Syncing upstream
 
-Diff `pstack/` in `cursor/plugins` from the `sha` in `UPSTREAM` to the new commit. Apply each hunk through T3-NATIVE.md, run the checker and the script tests, then bump `sha`.
+Run `scripts/sync-upstream.sh` on a new branch. It three-way merges `pstack/skills` from the `sha` in `UPSTREAM` to upstream main and leaves `<<<<<<< port` / `>>>>>>> upstream` markers where upstream rewrote text this port translated. Resolve each through T3-NATIVE.md, translate new skills and new files too, keep this fork's additions (the `hardest tasks` role, vendor-is-maker, OpenCode `variant`), run the checker and the script tests, then bump `sha`. The weekly `upstream-drift` workflow opens an issue when a sync is due.

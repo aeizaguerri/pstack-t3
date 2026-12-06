@@ -11,53 +11,50 @@ Write `~/.config/pstack/pstack-models.md`, the file that sets pstack's model per
 
 ### 1. Detect available models
 
-Call `orchestrator_capabilities` and keep the providers whose `canRunChildTask` is true. Their models are what you can pass to a `delegate_task` subagent in this session. That is the only source. If it returns no eligible model, say so and offer `inherit-parent` for every role. An entry is `<providerInstanceId>/<model>`, plus `(<effort>)` when the model lists an effort option (`effort` on Claude, `reasoningEffort` on Codex). Never write an entry it did not return. The aliases `inherit-parent` and `auto` are always valid even though they are not detected models.
+Call `orchestrator_capabilities` and keep the providers whose `canRunChildTask` is true. Their models are what you can pass to a `delegate_task` subagent in this session. That is the only source. The default list is a shortlist, so also call it with `search` set to each provider's model family to see the rest. If it returns no eligible model, say so and offer `inherit-parent` for every role. An entry is `<providerInstanceId>/<model>`, plus `(<effort>)` when the model lists an effort option (`effort` on Claude, `reasoningEffort` on Codex, `variant` on OpenCode). Never write an entry it did not return. The aliases `inherit-parent` and `auto` are always valid even though they are not detected models.
+
+A model's vendor is its maker, not the provider instance that runs it: an Anthropic model counts as Claude whether `claudeAgent` or `opencode` runs it, and Fable is Claude too.
 
 ### 2. Load current state
 
-The default role-to-model mapping is the rule in step 3(b), over the roles shown in step 5. If `~/.config/pstack/pstack-models.md` already exists, read it and treat its `# budget` line and its role values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `how critics`, is from a retired role. Drop it.
+The default role-to-model mapping is the rule in step 3(b), over the roles shown in step 5. If `~/.config/pstack/pstack-models.md` already exists, read it and treat its `# budget` line and its role values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `how explorer`, `how explainer`, `why investigators`, `why synthesizer`, `reflect tooling`, `reflect judgment, divergent, synthesizer`, `architect runners`, or `how critics`, is from a retired role. Drop it.
+
+A file without the `# defaults: 3` line comes from an older setup. A `# budget: unlimited` line in it becomes `large`, because no role runs above `xhigh`. Every other value is the user's choice and stays. Tell the user which lines you dropped or replaced.
 
 ### 3. Budget, map, and confirm
 
-**(a) Ask for a budget.** Ask plainly in the thread. Offer these four options with these exact labels, and name the current budget when the file records one.
+**(a) Ask for a budget.** Ask plainly in the thread. Offer these three options with these exact labels, and name the current budget when the file records one.
 
-- `unlimited - max reasoning`
 - `large - xhigh reasoning`
 - `medium - high reasoning`
 - `small - medium reasoning`
 
-**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by model, list, or alias (`inherit-parent`, `auto`). By default, code roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`) and the `how explorer`, `why investigators`, `swarm workers`, and `reflect tooling` roles get the fastest strong coding model detected. `judgment and prose`, `hardest tasks`, `how explainer`, `why synthesizer`, and `reflect judgment, divergent, synthesizer` get the most capable model detected. Each panel role (`arena runners`, `arena cross-judge pool`, `architect runners`, `interrogate reviewers`) gets the most capable model of each distinct provider detected, up to three entries. `unlimited`, `large`, `medium`, and `small` set the effort of every real entry, panel entries included, to `max`, `xhigh`, `high`, or `medium`, on the ladder `max` > `xhigh` > `high` > `medium` > `low`. If the model does not list the target, use the highest ladder option at or below it that the model lists, else mark the role as needing a choice. Never pick an option off the ladder, such as `ultra`, `ultracode`, or `ultrathink`. A model with no effort option gets no `(<effort>)`. `inherit-parent` and `auto` do not change. So under `large`, a model that lists `low`, `medium`, `high`, and `max` gets `high`.
+**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role you changed by model, list, or alias (`inherit-parent`, `auto`). By default, the code roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`) and `swarm workers` get the fastest strong coding model detected. `hardest tasks` and `judgment and prose` get the most capable model detected. Each panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) gets the most capable model of each distinct vendor detected, up to three entries. `large`, `medium`, and `small` set the effort of every real entry, panel entries included, to `xhigh`, `high`, or `medium`, on the ladder `xhigh` > `high` > `medium` > `low`. On a re-run, an entry whose effort differs from the recorded budget's target is the user's choice and keeps its effort. If the model does not list the target, use the highest ladder option at or below it that the model lists, else the lowest ladder option it lists, and say so. Never pick an option off the ladder, such as `max`, `ultra`, `ultracode`, `ultrathink`, or `t3:default`. A model with no effort option gets no `(<effort>)`. `inherit-parent` and `auto` do not change.
 
-**(c) Show the roles and confirm.** Show every role with its model, marking any real entry not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models plus `inherit-parent` and `auto` (both mean: this role runs on the parent thread's model) as the options. Ask plainly in the thread. For panel roles (arena runners, architect runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a family other than the parent's, in list order, so order it by preference. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
+**(c) Show the roles and confirm.** Show every role with its model, marking any real entry not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models plus `inherit-parent` and `auto` (both mean: this role runs on the parent thread's model) as the options. Ask plainly in the thread. The code roles can name a cheaper model than the parent, because `hardest tasks` takes the changes they should not. For panel roles (`arena runners`, `interrogate reviewers`) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a vendor other than the parent's, in list order, so order it by preference. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
 
 ### 4. Validate
 
-Every real entry written must be in the `orchestrator_capabilities` result. Its provider has `canRunChildTask` true, its model is listed under that provider, and its effort, when it has one, is one of that model's effort options. A model with no effort option has no `(<effort>)`. `inherit-parent` and `auto` always pass. If a chosen real entry is not available, stop and ask again.
+Every real entry written must be in the `orchestrator_capabilities` result. Its provider has `canRunChildTask` true, its model is listed under that provider, and its effort, when it has one, is one of that model's effort options and at `xhigh` or below. A model with no effort option has no `(<effort>)`. `inherit-parent` and `auto` always pass. If a chosen real entry is not available, stop and ask again.
 
 ### 5. Write the file
 
-Write `~/.config/pstack/pstack-models.md` (create `~/.config/pstack/` if it is missing) as a plain file with the header comments, a `# budget` line with the chosen label and its target effort, and one line per role, using the same labels poteto-mode uses. Overwrite the whole file so re-runs stay idempotent. Shape:
+Write `~/.config/pstack/pstack-models.md` (create `~/.config/pstack/` if it is missing) as a plain file with the header comments, the `# defaults: 3` line, a `# budget` line with the chosen label and its target effort, and one line per role, using the same labels poteto-mode uses. Overwrite the whole file so re-runs stay idempotent. Shape:
 
 ```
 # pstack model configuration. One line per role. Delete a line to fall back to the skill default.
 # `inherit-parent` or `auto` as a value: the role runs on the parent thread's model (omit delegate_task `target`). Alias entries in a panel list still count toward its fan-out.
+# defaults: 3
 # budget: large (xhigh)
 feature, refactoring: <providerInstanceId>/<model> (<effort>)
 bug-fix: <entry>
 perf-issue: <entry>
 hillclimb: <entry>
-judgment and prose: <entry>
 hardest tasks: <entry>
-how explorer: <entry>
-how explainer: <entry>
-why investigators: <entry>
-why synthesizer: <entry>
-reflect tooling: <entry>
-reflect judgment, divergent, synthesizer: <entry>
+judgment and prose: <entry>
 arena runners: <entry>, <entry>, <entry>
-arena cross-judge pool: <entry>, <entry>, <entry>
+arena cross-judge pool: <entry>, <entry>
 swarm workers: <entry>
-architect runners: <entry>, <entry>, <entry>
 interrogate reviewers: <entry>, <entry>, <entry>
 ```
 
